@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14110f" />
+  <title>DeskScape · 治愈书桌壁纸库</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232c241d'/%3E%3Ccircle cx='32' cy='28' r='13' fill='%23f4b06a' opacity='0.9'/%3E%3Cpath d='M12 46 Q32 34 52 46 L52 54 L12 54 Z' fill='%235b7c65'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --accent: #d99b52;
+      --ink: rgba(248, 242, 234, 0.94);
+      --muted: rgba(236, 226, 214, 0.62);
+      --glass: rgba(22, 18, 17, 0.62);
+      --glass-strong: rgba(20, 16, 15, 0.78);
+      --line: rgba(255, 236, 214, 0.14);
+      --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #100d0c; color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    #stage { position: fixed; inset: 0; background: #100d0c; }
+    iframe.desk-frame {
+      position: absolute; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+      border: 0; display: block; background: #100d0c;
+      opacity: 0; transition: opacity 260ms ease;
+    }
+    iframe.desk-frame.is-visible { opacity: 1; }
+    #veil {
+      position: fixed; inset: 0; z-index: 5; pointer-events: none;
+      background: radial-gradient(120% 90% at 50% 40%, #1a1513 0%, #0c0a09 100%);
+      opacity: 1; transition: opacity 260ms ease;
+    }
+    #veil.is-clear { opacity: 0; }
+
+    /* ---------- Switcher capsule ---------- */
+    #switcher {
+      position: fixed; z-index: 20;
+      top: calc(64px + env(safe-area-inset-top, 0px)); left: 0; right: 0;
+      width: max-content; margin-inline: auto;
+      transition: opacity 300ms ease;
+    }
+    #switcher.is-hidden { opacity: 0 !important; pointer-events: none; visibility: hidden; }
+    #capsule {
+      appearance: none; -webkit-appearance: none;
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 32px; padding: 0 11px 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(16px) saturate(1.2);
+      backdrop-filter: blur(16px) saturate(1.2);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 240, 222, 0.08);
+      color: var(--ink);
+      font: inherit; font-size: 12.5px; letter-spacing: 0.02em;
+      cursor: pointer; white-space: nowrap;
+      opacity: 0.68;
+      transition: opacity 240ms ease, background 240ms ease, border-color 240ms ease, transform 240ms var(--ease);
+    }
+    #capsule:hover, #capsule:focus-visible, #capsule[aria-expanded="true"] {
+      opacity: 1; outline: none;
+      background: var(--glass-strong);
+      border-color: rgba(255, 236, 214, 0.26);
+    }
+    #capsule:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+    .cap-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+      flex: none;
+    }
+    .cap-prefix { color: var(--muted); }
+    .cap-sep { color: var(--muted); opacity: 0.7; }
+    .cap-name { font-weight: 500; }
+    .cap-short { display: none; font-weight: 500; }
+    .cap-chevron {
+      width: 12px; height: 12px; opacity: 0.75; flex: none;
+      transition: transform 240ms var(--ease);
+    }
+    #capsule[aria-expanded="true"] .cap-chevron { transform: rotate(180deg); }
+
+    /* ---------- Panel ---------- */
+    #panel {
+      position: absolute; top: calc(100% + 8px); left: 50%;
+      width: 312px; max-width: calc(100vw - 24px);
+      padding: 8px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(30, 24, 22, 0.82), rgba(18, 14, 13, 0.86));
+      -webkit-backdrop-filter: blur(22px) saturate(1.25);
+      backdrop-filter: blur(22px) saturate(1.25);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 222, 0.08);
+      transform: translateX(-50%) translateY(-6px) scale(0.98);
+      transform-origin: top center;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: transform 240ms var(--ease), visibility 0s linear 240ms;
+    }
+    #panel.is-open {
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+      transition: transform 240ms var(--ease), visibility 0s;
+    }
+    .panel-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 6px 10px 8px;
+    }
+    .panel-title { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink); }
+    .panel-count { font-size: 11px; color: var(--muted); }
+    #desk-list { display: flex; flex-direction: column; gap: 4px; }
+    .desk-card {
+      appearance: none; -webkit-appearance: none;
+      display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px;
+      width: 100%; padding: 9px 10px;
+      border-radius: 12px; border: 1px solid transparent;
+      background: transparent; color: var(--ink);
+      font: inherit; text-align: left; cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+    .desk-card:hover, .desk-card:focus-visible { background: rgba(255, 240, 222, 0.07); outline: none; }
+    .desk-card[aria-checked="true"] {
+      background: rgba(255, 240, 222, 0.09);
+      border-color: color-mix(in srgb, var(--card-color) 45%, transparent);
+    }
+    .card-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--card-color);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-color) 18%, transparent);
+    }
+    .card-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .card-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .card-name { font-size: 13.5px; font-weight: 600; letter-spacing: 0.02em; }
+    .card-tag {
+      font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 999px;
+      color: color-mix(in srgb, var(--card-color) 80%, #fff);
+      background: color-mix(in srgb, var(--card-color) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--card-color) 30%, transparent);
+      white-space: nowrap;
+    }
+    .card-sub {
+      font-size: 11.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-check { width: 16px; height: 16px; color: var(--card-color); opacity: 0; }
+    .desk-card[aria-checked="true"] .card-check { opacity: 1; }
+    .panel-foot {
+      display: flex; justify-content: center;
+      margin-top: 6px; padding-top: 6px;
+      border-top: 1px solid rgba(255, 236, 214, 0.08);
+    }
+    #hide-btn {
+      appearance: none; -webkit-appearance: none;
+      border: 0; background: transparent; color: var(--muted);
+      font: inherit; font-size: 11.5px; letter-spacing: 0.02em;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
+      transition: color 180ms ease, background 180ms ease;
+    }
+    #hide-btn:hover, #hide-btn:focus-visible { color: var(--ink); background: rgba(255, 240, 222, 0.07); outline: none; }
+    #hide-btn kbd {
+      font: inherit; font-size: 10.5px; padding: 1px 5px; margin: 0 1px;
+      border-radius: 4px; border: 1px solid rgba(255, 236, 214, 0.2);
+      background: rgba(255, 240, 222, 0.06);
+    }
+
+    #restore-toast {
+      position: fixed; z-index: 21; left: 50%; bottom: 96px;
+      transform: translateX(-50%) translateY(6px);
+      padding: 6px 13px; border-radius: 999px;
+      background: rgba(20, 16, 15, 0.8); border: 1px solid var(--line);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      color: var(--ink); font-size: 12px; white-space: nowrap;
+      opacity: 0; pointer-events: none;
+      transition: opacity 240ms ease, transform 240ms ease;
+    }
+    #restore-toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ---------- Mobile: compact capsule on the right, below the clock / top bar,
+       clear of the left wind chime (rain-window) and the left title pills ---------- */
+    @media (max-width: 639px) {
+      #switcher {
+        top: calc(132px + env(safe-area-inset-top, 0px));
+        left: auto;
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        transform: none;
+      }
+      #capsule { height: 28px; padding: 0 9px 0 10px; font-size: 12px; gap: 6px; opacity: 0.78; }
+      .cap-prefix, .cap-sep, .cap-name { display: none; }
+      .cap-short { display: inline; }
+      #panel {
+        left: auto; right: 0; transform-origin: top right;
+        width: min(300px, calc(100vw - 24px));
+        transform: translateY(-6px) scale(0.98);
+      }
+      #panel.is-open { transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      iframe.desk-frame, #veil, #panel, #capsule, #switcher { transition-duration: 1ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <iframe id="frame-a" class="desk-frame" title="DeskScape 书桌" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <iframe id="frame-b" class="desk-frame" title="DeskScape 书桌" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  </div>
+  <div id="veil" aria-hidden="true"></div>
+
+  <div id="switcher">
+    <button id="capsule" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel" aria-label="换张书桌">
+      <span class="cap-dot" aria-hidden="true"></span>
+      <span class="cap-prefix">换张书桌</span>
+      <span class="cap-sep" aria-hidden="true">·</span>
+      <span class="cap-name" id="cap-name">…</span>
+      <span class="cap-short">换书桌</span>
+      <svg class="cap-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div id="panel" role="dialog" aria-label="选择书桌风格">
+      <div class="panel-head">
+        <span class="panel-title">书桌壁纸</span>
+        <span class="panel-count" id="panel-count"></span>
+      </div>
+      <div id="desk-list" role="radiogroup" aria-label="书桌风格"></div>
+      <div class="panel-foot">
+        <button id="hide-btn" type="button">隐藏切换键（按 <kbd>M</kbd> 恢复）</button>
+      </div>
+    </div>
+  </div>
+  <div id="restore-toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var STORAGE_KEY = 'deskscape:active-desk';
+    var FADE_MS = 260;
+    // Fallback manifest (used only if desks.json cannot be fetched, e.g. opened via file://)
+    var FALLBACK = [
+      { id: 'nordic', name: '北欧森系', subtitle: '高精圆角 PBR 3D 窗景桌', tag: '3D 治愈', color: '#d99b52', path: './desks/nordic/index.html', 'default': true },
+      { id: 'kyoto', name: '京町雨夜', subtitle: '2.5D 手绘插画书桌 · 打盹橘猫', tag: '手绘插画', color: '#e07a5f', path: './desks/kyoto/index.html' },
+      { id: 'rain-window', name: '雨窗诗篇', subtitle: 'GLSL 雨滴折射 · 擦雾解压台', tag: '极简擦窗', color: '#6ec5e9', path: './desks/rain-window/index.html' }
+    ];
+
+    var frames = [document.getElementById('frame-a'), document.getElementById('frame-b')];
+    var activeIdx = 0;
+    var veil = document.getElementById('veil');
+    var switcher = document.getElementById('switcher');
+    var capsule = document.getElementById('capsule');
+    var capName = document.getElementById('cap-name');
+    var panel = document.getElementById('panel');
+    var list = document.getElementById('desk-list');
+    var hideBtn = document.getElementById('hide-btn');
+    var toast = document.getElementById('restore-toast');
+    var panelCount = document.getElementById('panel-count');
+
+    var desks = [];
+    var current = null;
+    var switching = false;
+    var pending = null;
+    var toastTimer = 0;
+
+    function byId(id) {
+      for (var i = 0; i < desks.length; i++) if (desks[i].id === id) return desks[i];
+      return null;
+    }
+    function defaultDesk() {
+      for (var i = 0; i < desks.length; i++) if (desks[i]['default']) return desks[i];
+      return desks[0];
+    }
+    function readStored() {
+      try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
+    }
+    function store(id) {
+      try { localStorage.setItem(STORAGE_KEY, id); } catch (e) { /* ignore */ }
+    }
+    function urlDesk() {
+      try { return new URLSearchParams(location.search).get('desk'); } catch (e) { return null; }
+    }
+    function syncUrl(id) {
+      try {
+        var url = new URL(location.href);
+        url.searchParams.set('desk', id);
+        history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+      } catch (e) { /* ignore (e.g. file://) */ }
+    }
+    function resolveInitial() {
+      return byId(urlDesk()) || byId(readStored()) || defaultDesk();
+    }
+
+    function sanitize(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(function (d) {
+        return d && typeof d.id === 'string' && typeof d.path === 'string' &&
+          !/^([a-z]+:)?\/\//i.test(d.path) && d.path.charAt(0) !== '/';
+      });
+    }
+
+    function loadManifest() {
+      if (!window.fetch || location.protocol === 'file:') return Promise.resolve(FALLBACK);
+      return fetch('./desks.json', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('desks.json ' + r.status); return r.json(); })
+        .then(function (j) { var s = sanitize(j); return s.length ? s : FALLBACK; })
+        .catch(function () { return FALLBACK; });
+    }
+
+    // ---------- Rendering ----------
+    function renderList() {
+      list.textContent = '';
+      desks.forEach(function (d) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'desk-card';
+        btn.setAttribute('role', 'radio');
+        btn.dataset.desk = d.id;
+        btn.style.setProperty('--card-color', d.color || '#d99b52');
+
+        var dot = document.createElement('span');
+        dot.className = 'card-dot';
+        dot.setAttribute('aria-hidden', 'true');
+
+        var text = document.createElement('span');
+        text.className = 'card-text';
+        var row = document.createElement('span');
+        row.className = 'card-row';
+        var name = document.createElement('span');
+        name.className = 'card-name';
+        name.textContent = d.name || d.id;
+        row.appendChild(name);
+        if (d.tag) {
+          var tag = document.createElement('span');
+          tag.className = 'card-tag';
+          tag.textContent = d.tag;
+          row.appendChild(tag);
+        }
+        var sub = document.createElement('span');
+        sub.className = 'card-sub';
+        sub.textContent = d.subtitle || '';
+        text.appendChild(row);
+        text.appendChild(sub);
+
+        var check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        check.setAttribute('class', 'card-check');
+        check.setAttribute('viewBox', '0 0 24 24');
+        check.setAttribute('fill', 'none');
+        check.setAttribute('stroke', 'currentColor');
+        check.setAttribute('stroke-width', '2.4');
+        check.setAttribute('stroke-linecap', 'round');
+        check.setAttribute('stroke-linejoin', 'round');
+        check.setAttribute('aria-hidden', 'true');
+        var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+        check.appendChild(p);
+
+        btn.appendChild(dot);
+        btn.appendChild(text);
+        btn.appendChild(check);
+        btn.addEventListener('click', function () {
+          closePanel(false);
+          switchTo(d.id, true);
+        });
+        list.appendChild(btn);
+      });
+      panelCount.textContent = desks.length + ' 张';
+    }
+
+    function updateActiveUi() {
+      if (!current) return;
+      capName.textContent = current.name || current.id;
+      capsule.setAttribute('aria-label', '换张书桌，当前：' + (current.name || current.id));
+      document.documentElement.style.setProperty('--accent', current.color || '#d99b52');
+      document.title = 'DeskScape · ' + (current.name || current.id);
+      var cards = list.querySelectorAll('.desk-card');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].setAttribute('aria-checked', cards[i].dataset.desk === current.id ? 'true' : 'false');
+      }
+    }
+
+    // ---------- Frame switching with soft dark crossfade ----------
+    function bindFrameEvents(frame) {
+      try {
+        var w = frame.contentWindow;
+        if (!w || frame.dataset.bound === '1') return;
+        frame.dataset.bound = '1';
+        w.addEventListener('keydown', onKey, true);
+        w.addEventListener('pointerdown', function () { if (isPanelOpen()) closePanel(false); }, true);
+      } catch (e) { /* cross-origin: ignore */ }
+    }
+
+    function loadInto(frame, desk) {
+      return new Promise(function (resolve) {
+        var done = false;
+        var finish = function () {
+          if (done) return;
+          done = true;
+          frame.removeEventListener('load', finish);
+          frame.dataset.bound = '';
+          bindFrameEvents(frame);
+          resolve();
+        };
+        frame.addEventListener('load', finish);
+        frame.src = desk.path;
+        setTimeout(finish, 8000); // safety: never leave the veil stuck
+      });
+    }
+
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+    function switchTo(id, userAction) {
+      var desk = byId(id);
+      if (!desk) return Promise.resolve();
+      if (switching) { pending = id; return Promise.resolve(); }
+      if (current && current.id === desk.id && frames[activeIdx].getAttribute('src')) {
+        if (userAction) { store(desk.id); syncUrl(desk.id); }
+        return Promise.resolve();
+      }
+      switching = true;
+      var first = !current;
+      var from = frames[activeIdx];
+      var to = first ? from : frames[1 - activeIdx];
+
+      veil.classList.remove('is-clear');
+      var fade = first ? 0 : FADE_MS;
+      return wait(fade)
+        .then(function () { return loadInto(to, desk); })
+        .then(function () {
+          // small settle so the new desk paints its first frame behind the veil
+          return wait(60);
+        })
+        .then(function () {
+          to.classList.add('is-visible');
+          if (!first) from.classList.remove('is-visible');
+          if (!first) activeIdx = 1 - activeIdx;
+          current = desk;
+          updateActiveUi();
+          store(desk.id);
+          syncUrl(desk.id);
+          veil.classList.add('is-clear');
+          return wait(FADE_MS);
+        })
+        .then(function () {
+          if (!first) { from.removeAttribute('src'); from.dataset.bound = ''; }
+          switching = false;
+          document.documentElement.dataset.activeDesk = desk.id;
+          if (pending) { var next = pending; pending = null; return switchTo(next, true); }
+        });
+    }
+
+    // ---------- Panel ----------
+    function isPanelOpen() { return panel.classList.contains('is-open'); }
+    function openPanel() {
+      if (switcher.classList.contains('is-hidden')) return;
+      panel.classList.add('is-open');
+      capsule.setAttribute('aria-expanded', 'true');
+      var active = list.querySelector('.desk-card[aria-checked="true"]') || list.querySelector('.desk-card');
+      if (active) active.focus({ preventScroll: true });
+    }
+    function closePanel(refocus) {
+      if (!isPanelOpen()) return;
+      panel.classList.remove('is-open');
+      capsule.setAttribute('aria-expanded', 'false');
+      if (refocus) capsule.focus({ preventScroll: true });
+    }
+    capsule.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (isPanelOpen()) closePanel(false); else openPanel();
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (isPanelOpen() && !switcher.contains(e.target)) closePanel(false);
+    });
+
+    // ---------- Hide / restore ----------
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 2400);
+    }
+    hideBtn.addEventListener('click', function () {
+      closePanel(false);
+      switcher.classList.add('is-hidden');
+      showToast('切换键已隐藏 · 按 M 恢复');
+    });
+    function onKey(e) {
+      if (e.defaultPrevented && e.key === 'Escape') return;
+      var t = e.target;
+      var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      if (e.key === 'Escape' && isPanelOpen()) { closePanel(true); return; }
+      if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'm' || e.key === 'M')) {
+        if (switcher.classList.contains('is-hidden')) {
+          switcher.classList.remove('is-hidden');
+          showToast('切换键已恢复');
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey, true);
+    // Clicking inside the desk iframe moves focus there; treat that as an outside click.
+    window.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (document.activeElement && document.activeElement.tagName === 'IFRAME') closePanel(false);
+      }, 0);
+    });
+
+    // Browser back/forward or manual URL edits
+    window.addEventListener('popstate', function () {
+      var d = byId(urlDesk());
+      if (d) switchTo(d.id, false);
+    });
+
+    frames.forEach(function (f) { f.addEventListener('load', function () { if (f.getAttribute('src')) bindFrameEvents(f); }); });
+
+    loadManifest().then(function (m) {
+      desks = m;
+      renderList();
+      return switchTo(resolveInitial().id, false);
+    });
+
+    window.DeskScapeHub = {
+      switchTo: function (id) { return switchTo(id, true); },
+      getActive: function () { return current ? current.id : null; },
+      getDesks: function () { return desks.slice(); }
+    };
+  })();
+  </script>
+</body>
+</html>

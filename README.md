@@ -1,28 +1,55 @@
-# DeskScape · 3D 桌搭声景台
+# DeskScape · 多风格治愈书桌壁纸库
 
-治愈系微缩工科 3D 书桌互动场景 + 多轨 WebAudio 程序化声景混音 + 内置专注番茄钟，纯前端零后端依赖。
+一个网址里收藏多张可互动的治愈书桌「动态壁纸」，像换壁纸一样随时切换风格。纯前端、零后端依赖，可直接部署到 GitHub Pages。
 
-## 核心特性
+在线地址：https://chaccine.github.io/deskscape/
 
-- **3D 微缩工科书桌场景（Three.js）**
-  - 胡桃木书桌、毛毡桌垫、可开关与三档色温调节（2700K / 4000K / 5600K）的复古金属台灯。
-  - 65% 机械键盘：支持点击 3D 键帽或敲击物理键盘实时下压回弹、背光点亮与轴体敲击音。
-  - 迷你示波器：实时渲染正弦波、方波、李萨如 X-Y 与调幅脉冲 4 种 CRT 荧光波形，点击即可切换。
-  - 冒热气的拿铁咖啡杯、可启停旋转的胡桃木黑胶唱机、桌面绿植与带昼夜天气变化的落地窗景。
-  - 4 档氛围时间（晨光 / 午后 / 黄昏 / 深夜）+ 3 种窗外天气（晴空 / 细雨 / 飘雪）+ 3 套平滑机位书签。
-- **多轨 WebAudio 程序化声景混音**
-  - 全程纯 WebAudio API 合成，零外部音频文件依赖：雨打窗棂、黑胶 Lo-Fi 和弦与底噪、机械键盘轻敲、壁炉暖风白噪。
-  - 支持一键静音与 3 套氛围预设（深夜写代码 / 雨天看书 / 专注冲刺）。
-- **内置番茄专注看板**
-  - 支持 `25/5`、`50/10` 与自定义专注/休息时长，环形进度条与温柔完成提示音，`localStorage` 持久化今日专注次数与分钟数。
-- **高清明信片导出**
-  - 一键将当前 3D 桌搭画面导出为高清 PNG 明信片。
+## 当前收录的书桌
 
-## 开发与测试
+| id | 名称 | 风格 | 说明 |
+| --- | --- | --- | --- |
+| `nordic`（默认） | 北欧森系 | 3D 治愈 | 高精圆角 PBR 3D 窗景桌 |
+| `kyoto` | 京町雨夜 | 手绘插画 | 2.5D 手绘插画书桌 · 打盹橘猫 |
+| `rain-window` | 雨窗诗篇 | 极简擦窗 | GLSL 雨滴折射 · 擦雾解压台 |
+
+## 目录结构
+
+```
+apps/
+  nordic/        B 版源码（Vite + Three.js，需要构建）
+  kyoto/         A 版源码（原生 ES Module 静态页面）
+  rain-window/   C 版源码（原生 ES Module 静态页面）
+shell/
+  index.html     外层切换壳子（零依赖，全屏 iframe + 切换胶囊）
+  desks.json     风格清单，驱动切换面板
+scripts/
+  build-all.mjs  一键组装 dist/
+dist/            构建产物（部署到 gh-pages 的内容，不提交到 main）
+```
+
+## 切换壳子
+
+- 全屏无边框 iframe，切换时用柔和暗色遮罩交叉淡入淡出（约 260ms），避免白屏闪烁；同一时间只加载当前这一张书桌。
+- 打开时优先读取 `?desk=<id>`，其次读取 `localStorage` 的 `deskscape:active-desk`，都没有则打开默认的 `nordic`；切换后自动用 `history.replaceState` 同步 `?desk=`，方便分享单张书桌。
+- 桌面端：顶部居中偏下（`top: 64px`）的半透明磨砂胶囊「换张书桌 · 北欧森系 ▾」，下移是为了避开「雨窗诗篇」顶部居中的提示语。
+- 手机端：右侧 `top: 132px; right: 12px` 的紧凑胶囊「换书桌 ▾」，避开左上标题、右上时钟 / 按钮和左上玻璃风铃。
+- 点击胶囊展开毛玻璃卡片列表；点击外部或按 `Esc` 收起。面板底部「隐藏切换键」可进入纯享壁纸模式，按 `M` 恢复。
+
+## 新增一种风格
+
+1. 把新风格源码放到 `apps/<new-id>/`（静态页面直接放 `index.html`；Vite 项目放 `package.json` 且 `scripts.build` 为构建命令）。
+2. 在 `shell/desks.json` 追加一条：
+   ```json
+   { "id": "<new-id>", "name": "名称", "subtitle": "副标题", "tag": "标签", "color": "#aabbcc", "path": "./desks/<new-id>/index.html" }
+   ```
+3. `npm run build`，新风格会自动出现在切换面板中。
+
+## 开发与构建
 
 ```bash
 npm install
-npm run dev      # 本地开发预览
-npm test         # 运行 Node 自动化单元测试
-npm run build    # 构建生产包（相对路径 base: './'）
+npm run build    # 运行各子项目单测，构建 / 复制到 dist/desks/<id>/，并复制 shell 与 .nojekyll
+npm run preview  # 构建后在 http://localhost:4173 预览 dist/
 ```
+
+部署：把 `dist/` 的内容发布到 `gh-pages` 分支即可。所有资源均为相对路径，适配 `/deskscape/` 子路径。

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>雨窗诗篇 · DeskScape</title>
+  <meta name="description" content="GLSL 真实雨滴折射窗景与触感解压台：擦拭起雾玻璃、轻拨日式风铃、4-7-8 呼吸引导与温柔低通雨声。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230b152a'/%3E%3Cstop offset='1' stop-color='%231d2d4e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14 C32 14 46 31 46 40 A14 14 0 1 1 18 40 C18 31 32 14 32 14 Z' fill='none' stroke='%237dd3fc' stroke-width='3.5'/%3E%3Ccircle cx='27' cy='38' r='3' fill='%23fbbf77' opacity='0.9'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <!-- Fullscreen WebGL GLSL Raindrop Refraction Glass -->
+    <canvas id="rainCanvas" class="layer-canvas" aria-label="雨窗折射画布"></canvas>
+    <!-- Refined Foreground Sill, Lamp, Teacup, Wind Chime & Breathing Halo -->
+    <canvas id="fgCanvas" class="layer-canvas layer-fg" aria-hidden="true"></canvas>
+
+    <!-- Minimalist Floating Clock (top-right) -->
+    <header class="floating-clock hud-el" id="floatingClock">
+      <div class="clock-time" id="clockTime">22:30</div>
+      <div class="clock-meta">
+        <span id="clockDate">12月25日 · 周五</span>
+        <span class="dot">·</span>
+        <span id="scenePoem">窗外灯火在雨滴里缓缓晕开</span>
+      </div>
+    </header>
+
+    <!-- Subtle whispered interaction cue -->
+    <div class="gesture-hint hud-el" id="gestureHint">
+      轻划玻璃擦拭薄雾 · 轻拨左上风铃
+    </div>
+
+    <!-- Popover: Soundscape Mixer -->
+    <section class="popover hud-el" id="mixerPopover" hidden aria-label="声景混音台">
+      <div class="popover-header">
+        <div>
+          <h2 class="popover-title">温柔声景混音</h2>
+          <p class="popover-sub">双级低通柔化雨声 · 零刺耳白噪</p>
+        </div>
+        <button class="pill-mini" id="mixerMuteBtn" type="button">开启声音</button>
+      </div>
+      <div class="mixer-list" id="mixerList"></div>
+    </section>
+
+    <!-- Popover: Gentle Pomodoro Timer -->
+    <section class="popover popover-timer hud-el" id="timerPopover" hidden aria-label="柔和番茄钟">
+      <div class="popover-header">
+        <div>
+          <h2 class="popover-title">柔和专注计时</h2>
+          <p class="popover-sub">静听雨落，不催促的节奏</p>
+        </div>
+        <span class="timer-badge" id="timerCountBadge">已完成 0 轮</span>
+      </div>
+      <div class="timer-modes">
+        <button class="mode-btn is-active" data-timer-mode="focus" type="button">专注 25m</button>
+        <button class="mode-btn" data-timer-mode="shortBreak" type="button">小憩 5m</button>
+        <button class="mode-btn" data-timer-mode="longBreak" type="button">深休 15m</button>
+      </div>
+      <div class="timer-display" id="timerDisplay">25:00</div>
+      <div class="timer-actions">
+        <button class="btn-primary" id="timerStartBtn" type="button">开始专注</button>
+        <button class="btn-ghost" id="timerResetBtn" type="button">重置</button>
+      </div>
+    </section>
+
+    <!-- Popover: Mobile Scene Picker -->
+    <section class="popover popover-scenes hud-el" id="scenePopover" hidden aria-label="选择窗外场景">
+      <div class="popover-header">
+        <h2 class="popover-title">窗外光影场景</h2>
+      </div>
+      <div class="scene-grid" id="mobileSceneGrid"></div>
+    </section>
+
+    <!-- Bottom Minimalist Translucent Glass Capsule Dock -->
+    <nav class="dock hud-el" id="dock" aria-label="雨窗控制栏">
+      <!-- Desktop 4-scene pills -->
+      <div class="dock-scenes" id="desktopScenePills" role="tablist" aria-label="窗外光影"></div>
+
+      <!-- Mobile compact scene trigger -->
+      <button class="dock-btn mobile-only" id="mobileSceneBtn" type="button" title="切换场景" aria-label="切换场景">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span class="btn-label" id="mobileSceneLabel">霓虹</span>
+      </button>
+
+      <span class="dock-divider desktop-only" aria-hidden="true"></span>
+
+      <!-- Audio Play / Mixer -->
+      <button class="dock-btn" id="audioToggleBtn" type="button" title="声景混音台" aria-label="声景混音台">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+        <span class="btn-label">声景</span>
+      </button>
+
+      <!-- 4-7-8 Breathing Guide -->
+      <button class="dock-btn" id="breathBtn" type="button" title="4-7-8 呼吸引导 (B)" aria-label="4-7-8 呼吸引导">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8"/>
+          <circle cx="12" cy="12" r="3.5"/>
+        </svg>
+        <span class="btn-label">呼吸</span>
+      </button>
+
+      <!-- Fog / Mist Toggle -->
+      <button class="dock-btn is-active" id="fogBtn" type="button" title="起雾玻璃（点击重起薄雾/清窗）" aria-label="雾气开关">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10h16M6 14h12M8 18h8M7 6h10"/>
+        </svg>
+        <span class="btn-label">薄雾</span>
+      </button>
+
+      <!-- Pomodoro Timer -->
+      <button class="dock-btn" id="timerBtn" type="button" title="柔和番茄钟" aria-label="柔和番茄钟">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/>
+          <path d="M12 9v4l2.5 1.5M9 2h6"/>
+        </svg>
+        <span class="btn-label" id="timerDockLabel">计时</span>
+      </button>
+
+      <!-- Postcard PNG Export -->
+      <button class="dock-btn" id="postcardBtn" type="button" title="保存雨窗明信片 PNG" aria-label="导出明信片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+          <circle cx="9" cy="10.5" r="1.5"/>
+          <path d="M21 15l-5-4.5L7 19"/>
+        </svg>
+        <span class="btn-label desktop-only">明信片</span>
+      </button>
+
+      <!-- Pure Wallpaper Mode (H) -->
+      <button class="dock-btn" id="hideHudBtn" type="button" title="纯享壁纸模式 (H)" aria-label="纯享模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="2.8"/>
+        </svg>
+        <span class="btn-label desktop-only">纯享</span>
+      </button>
+    </nav>
+
+    <!-- Restore HUD pill when in pure wallpaper mode -->
+    <button class="restore-hud-btn" id="restoreHudBtn" type="button" hidden title="退出纯享模式 (H)">
+      按 H 恢复控制栏
+    </button>
+
+    <!-- Subtle toast feedback -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
