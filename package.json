@@ -1,0 +1,19 @@
+{
+  "name": "deskscape",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeskScape — 3D 桌搭声景台：微缩工科书桌互动场景、多轨 WebAudio 环境音混音与专注番茄钟",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}

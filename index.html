@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>DeskScape · 3D 桌搭声景台</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23161b28'/%3E%3Cpath d='M18 46h28M26 46V30l12-10' stroke='%23f6ad55' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='40' cy='20' r='7' fill='%23ffb56b'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app" class="app-root">
+      <div id="scene-container" class="scene-container" aria-label="3D 桌搭交互场景"></div>
+
+      <!-- Top HUD Bar -->
+      <header class="top-bar">
+        <div class="brand-cluster">
+          <div class="brand-badge">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <div class="brand-text">
+              <h1>DeskScape</h1>
+              <span class="brand-sub">3D 桌搭声景台</span>
+            </div>
+          </div>
+          <div id="toast-pill" class="toast-pill" role="status" aria-live="polite">
+            点击台灯、键盘、示波器或黑胶互动
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="camera-group" role="group" aria-label="机位视角">
+            <button class="chip-btn active" data-camera="overview" title="全景工位">全景</button>
+            <button class="chip-btn" data-camera="keyboard" title="键盘特写">键盘</button>
+            <button class="chip-btn" data-camera="scope" title="示波器与窗口">示波器</button>
+          </div>
+          <button id="btn-postcard" class="icon-btn" title="导出高清明信片 PNG" aria-label="导出高清明信片">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span class="btn-label">明信片</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" title="一键静音" aria-label="一键静音" aria-pressed="false">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+          <button id="btn-toggle-panel" class="icon-btn accent-btn" title="收起/展开控制台" aria-label="收起或展开控制台" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span class="btn-label">控制台</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Collapsible Glass Control Panel -->
+      <aside id="control-panel" class="control-panel" aria-label="DeskScape 控制面板">
+        <nav class="panel-tabs" role="tablist">
+          <button class="tab-btn active" role="tab" data-tab="scene" aria-selected="true">氛围景致</button>
+          <button class="tab-btn" role="tab" data-tab="audio" aria-selected="false">声景混音</button>
+          <button class="tab-btn" role="tab" data-tab="pomodoro" aria-selected="false">番茄专注</button>
+        </nav>
+
+        <!-- Tab 1: Scene & Atmosphere -->
+        <section id="tab-scene" class="tab-pane active" role="tabpanel">
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">氛围时间</span>
+              <span id="label-time-en" class="section-meta">Midnight</span>
+            </div>
+            <div id="time-grid" class="grid-4"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">窗外天气</span>
+              <span id="label-weather-en" class="section-meta">Rain</span>
+            </div>
+            <div id="weather-grid" class="grid-3"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">复古台灯</span>
+              <button id="btn-lamp-toggle" class="mini-toggle active" aria-pressed="true">已开启</button>
+            </div>
+            <div id="lamp-temp-grid" class="grid-3"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">桌搭互动</span>
+              <span class="section-meta">点击 3D 物件也可触发</span>
+            </div>
+            <div class="interactive-row">
+              <button id="btn-scope-wave" class="action-pill">
+                <span>示波器</span>
+                <strong id="label-scope-wave">正弦波 Sine</strong>
+              </button>
+              <button id="btn-vinyl-toggle" class="action-pill active">
+                <span>黑胶唱机</span>
+                <strong id="label-vinyl-state">旋转中</strong>
+              </button>
+              <button id="btn-key-test" class="action-pill">
+                <span>机械键盘</span>
+                <strong>试敲一记</strong>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2: Multi-track Soundscape Mixer -->
+        <section id="tab-audio" class="tab-pane" role="tabpanel">
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">一键氛围预设</span>
+              <span class="section-meta">联动光影与声景</span>
+            </div>
+            <div id="audio-preset-list" class="preset-stack"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">四轨独立混音</span>
+              <span id="label-audio-status" class="section-meta">点击滑块启动声音</span>
+            </div>
+            <div id="mixer-tracks" class="mixer-list"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="slider-row master-row">
+              <span class="slider-name">🔊 主音量</span>
+              <input id="slider-master" type="range" min="0" max="100" value="78" aria-label="主音量" />
+              <span id="val-master" class="slider-val">78%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Pomodoro Focus Timer -->
+        <section id="tab-pomodoro" class="tab-pane" role="tabpanel">
+          <div class="pomo-hero">
+            <div class="pomo-ring-wrap">
+              <svg class="pomo-ring" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="52" />
+                <circle id="pomo-ring-fg" class="ring-fg" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="pomo-center">
+                <span id="pomo-phase-badge" class="phase-badge">专注中</span>
+                <div id="pomo-clock" class="pomo-clock">25:00</div>
+              </div>
+            </div>
+
+            <div class="pomo-controls">
+              <button id="btn-pomo-toggle" class="primary-btn">开始专注</button>
+              <button id="btn-pomo-reset" class="ghost-btn">重置</button>
+              <button id="btn-pomo-skip" class="ghost-btn" title="切换专注/休息阶段">切阶段</button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
+              <span class="section-title">计时模式</span>
+            </div>
+            <div class="grid-3">
+              <button class="seg-btn active" data-pomo-mode="25/5">25 / 5</button>
+              <button class="seg-btn" data-pomo-mode="50/10">50 / 10</button>
+              <button class="seg-btn" data-pomo-mode="custom">自定义</button>
+            </div>
+            <div id="pomo-custom-row" class="custom-pomo-row hidden">
+              <label>
+                专注(分)
+                <input id="input-custom-focus" type="number" min="1" max="180" value="30" />
+              </label>
+              <label>
+                休息(分)
+                <input id="input-custom-break" type="number" min="1" max="60" value="5" />
+              </label>
+              <button id="btn-apply-custom" class="mini-toggle active">应用</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-label">今日完成番茄</span>
+              <strong id="stat-count" class="stat-value">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">今日累计专注</span>
+              <strong id="stat-minutes" class="stat-value">0 分钟</strong>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Bottom Compact Status Strip -->
+      <footer class="bottom-strip">
+        <div class="status-pills">
+          <span id="status-atmosphere" class="status-chip">🌙 深夜 · 🌧️ 细雨</span>
+          <span id="status-pomo" class="status-chip clickable" title="打开番茄专注">🍅 25:00</span>
+        </div>
+        <div id="hover-hint" class="hover-hint">拖拽旋转视角 · 滚轮缩放 · 敲击键盘有轴体音效</div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
