@@ -18,6 +18,8 @@ export class SoundscapeEngine {
     this.typingTimer = null;
     this.crackleTimer = null;
     this.chordIndex = 0;
+    this.typingImpulse = 0;
+    this.lofiImpulse = 0;
   }
 
   ensureStarted() {
@@ -198,6 +200,7 @@ export class SoundscapeEngine {
   }
 
   _playLofiChord() {
+    this.lofiImpulse = 1.0;
     if (!this.ctx || !this.trackGains.lofi) return;
     const now = this.ctx.currentTime;
     const notes = LOFI_CHORDS[this.chordIndex % LOFI_CHORDS.length];
@@ -322,6 +325,7 @@ export class SoundscapeEngine {
   }
 
   playKeyClick(pitchFactor = 1.0) {
+    this.typingImpulse = 1.0;
     if (this.state.muted) return;
     if (!this.ensureStarted()) return;
     this._synthesizeKeyClick(this.masterGain, pitchFactor, 0.9);
@@ -379,6 +383,100 @@ export class SoundscapeEngine {
       osc.start(t);
       osc.stop(t + 0.95);
     });
+  }
+
+  playCoffeeSip() {
+    if (this.state.muted) return;
+    if (!this.ensureStarted()) return;
+    const now = this.ctx.currentTime;
+    // Soft ceramic clink
+    const clink = this.ctx.createOscillator();
+    clink.type = 'sine';
+    clink.frequency.setValueAtTime(1680, now);
+    clink.frequency.exponentialRampToValueAtTime(1120, now + 0.045);
+    const clinkGain = this.ctx.createGain();
+    clinkGain.gain.setValueAtTime(0.055, now);
+    clinkGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    clink.connect(clinkGain);
+    clinkGain.connect(this.masterGain);
+    clink.start(now);
+    clink.stop(now + 0.065);
+
+    // Gentle warm sip / steam exhale
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this._createNoiseBuffer(0.6, 'pink');
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(920, now + 0.06);
+    bp.frequency.exponentialRampToValueAtTime(480, now + 0.45);
+    bp.Q.value = 2.4;
+    const sipGain = this.ctx.createGain();
+    sipGain.gain.setValueAtTime(0.0001, now + 0.05);
+    sipGain.gain.linearRampToValueAtTime(0.075, now + 0.16);
+    sipGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    noise.connect(bp);
+    bp.connect(sipGain);
+    sipGain.connect(this.masterGain);
+    noise.start(now + 0.05);
+    noise.stop(now + 0.52);
+  }
+
+  playDevBoardClick() {
+    if (this.state.muted) return;
+    if (!this.ensureStarted()) return;
+    const now = this.ctx.currentTime;
+    [1320, 1760].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      const t = now + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, t);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.055);
+    });
+  }
+
+  playClockTick() {
+    if (this.state.muted) return;
+    if (!this.ensureStarted()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.025);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.065, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.036);
+  }
+
+  getTrackLevels(timeSec = 0) {
+    this.typingImpulse = Math.max(0, this.typingImpulse - 0.07);
+    this.lofiImpulse = Math.max(0, this.lofiImpulse - 0.025);
+    if (this.state.muted || this.state.master <= 0.01) {
+      return { rain: 0, lofi: 0, typing: 0, hearth: 0 };
+    }
+    const activeFactor = this.initialized ? 1 : 0.42;
+    const master = this.state.master * activeFactor;
+    const t = timeSec;
+    const rainVol = this.state.tracks.rain || 0;
+    const lofiVol = this.state.tracks.lofi || 0;
+    const typingVol = this.state.tracks.typing || 0;
+    const hearthVol = this.state.tracks.hearth || 0;
+
+    return {
+      rain: Math.min(1, rainVol * master * (0.68 + 0.24 * Math.sin(t * 4.3) + 0.14 * Math.cos(t * 9.7))),
+      lofi: Math.min(1, lofiVol * master * (0.52 + 0.32 * Math.abs(Math.sin(t * 2.1)) + 0.35 * this.lofiImpulse)),
+      typing: Math.min(1, Math.max(typingVol * master * (0.35 + 0.48 * Math.pow(Math.max(0, Math.sin(t * 7.8 + Math.sin(t * 2.3))), 2)), this.typingImpulse * 0.85)),
+      hearth: Math.min(1, hearthVol * master * (0.6 + 0.28 * Math.sin(t * 3.1 + 1.2) + 0.18 * Math.sin(t * 8.4)))
+    };
   }
 
   dispose() {

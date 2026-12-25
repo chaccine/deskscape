@@ -116,3 +116,40 @@ test('preset getters fall back safely on unknown keys', () => {
   assert.equal(getCameraPreset('nope').id, 'overview');
   assert.equal(getAudioPreset('nope').id, 'midnight-code');
 });
+
+test('LED_STRIP_PRESETS exposes all 5 ambient strip modes with safe fallback', async () => {
+  const { LED_STRIP_ORDER, LED_STRIP_PRESETS, getLedStripPreset } = await import('../src/core/config.js');
+  assert.deepEqual(LED_STRIP_ORDER, ['amber', 'cyber', 'lavender', 'rose', 'off']);
+  for (const id of LED_STRIP_ORDER) {
+    const p = LED_STRIP_PRESETS[id];
+    assert.ok(p && p.label && p.color && p.swatch);
+  }
+  assert.equal(LED_STRIP_PRESETS.off.wallIntensity, 0);
+  assert.equal(getLedStripPreset('cyber').id, 'cyber');
+  assert.equal(getLedStripPreset('unknown').id, 'amber');
+});
+
+test('formatWallClock formats HH:MM:SS with zero padding', async () => {
+  const { formatWallClock } = await import('../src/core/config.js');
+  const d = new Date(2026, 11, 25, 8, 5, 9);
+  assert.equal(formatWallClock(d), '08:05:09');
+});
+
+test('mapKeyCodeToGrid maps physical keyboard rows and columns accurately', async () => {
+  const { mapKeyCodeToGrid } = await import('../src/core/config.js');
+  const esc = mapKeyCodeToGrid('Escape');
+  assert.equal(esc.row, 0);
+  assert.equal(esc.colRatio, 0);
+
+  const q = mapKeyCodeToGrid('KeyQ');
+  assert.equal(q.row, 1);
+  assert.ok(q.colRatio > 0 && q.colRatio < 0.25);
+
+  const enter = mapKeyCodeToGrid('Enter');
+  assert.equal(enter.row, 2);
+  assert.equal(enter.colRatio, 1);
+
+  const space = mapKeyCodeToGrid('Space');
+  assert.equal(space.row, 3);
+  assert.ok(space.colRatio > 0.3 && space.colRatio < 0.7);
+});

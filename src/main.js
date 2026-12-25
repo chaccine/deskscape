@@ -3,6 +3,8 @@ import {
   AUDIO_PRESETS,
   AUDIO_PRESET_ORDER,
   LAMP_TEMPS,
+  LED_STRIP_ORDER,
+  LED_STRIP_PRESETS,
   MIXER_TRACKS,
   TIME_ORDER,
   TIME_PRESETS,
@@ -10,6 +12,7 @@ import {
   WEATHER_PRESETS,
   getAudioPreset,
   getLampTemp,
+  getLedStripPreset,
   getTimePreset,
   getWeatherPreset
 } from './core/config.js';
@@ -25,15 +28,23 @@ const state = {
   cameraId: 'overview',
   lampOn: true,
   lampTempId: 'warm',
+  ledStripId: 'amber',
+  clockMode: 'clock',
   vinylSpinning: true,
-  panelCollapsed: window.innerWidth <= 768
+  panelCollapsed: window.innerWidth <= 768,
+  cinemaMode: false
 };
 
+const appRoot = document.getElementById('app');
 const soundscape = new SoundscapeEngine();
 const toastEl = document.getElementById('toast-pill');
 const hoverHintEl = document.getElementById('hover-hint');
 const panelEl = document.getElementById('control-panel');
 const btnTogglePanel = document.getElementById('btn-toggle-panel');
+const btnMobilePanel = document.getElementById('btn-mobile-panel');
+const labelMobilePanel = document.getElementById('label-mobile-panel');
+const btnCinema = document.getElementById('btn-cinema');
+const btnExitCinema = document.getElementById('btn-exit-cinema');
 let toastTimer = null;
 
 function showToast(message) {
@@ -56,12 +67,20 @@ const scene = new DeskScene(document.getElementById('scene-container'), {
     } else if (tag === 'vinyl') {
       toggleVinyl();
     } else if (tag === 'coffee') {
-      showToast('热拿铁 · 保持专注，记得喝口水');
+      soundscape.playCoffeeSip();
+      showToast('热拿铁 · 轻啜一口，暖意加满');
+    } else if (tag === 'clock') {
+      toggleClockMode();
+    } else if (tag === 'devboard') {
+      soundscape.playDevBoardClick();
+      showToast('STM32 开发板 · 已触发软复位');
     }
   },
   onHover(tag, label) {
     if (hoverHintEl) {
-      hoverHintEl.textContent = tag ? label : '拖拽旋转视角 · 滚轮缩放 · 敲击键盘有轴体音效';
+      hoverHintEl.textContent = tag
+        ? label
+        : '拖拽旋转视角 · 滚轮缩放 · 按 H 切换影院模式 · 真键盘打字触发机械轴';
     }
   }
 });
@@ -99,6 +118,17 @@ for (const t of LAMP_TEMPS) {
   lampTempGrid.appendChild(btn);
 }
 
+const ledStripGrid = document.getElementById('led-strip-grid');
+for (const id of LED_STRIP_ORDER) {
+  const p = LED_STRIP_PRESETS[id];
+  const btn = document.createElement('button');
+  btn.className = 'led-btn';
+  btn.dataset.ledStrip = id;
+  btn.innerHTML = `<span class="led-swatch" style="background:${p.swatch};color:${p.swatch}"></span><span>${p.label}</span>`;
+  btn.addEventListener('click', () => applyLedStrip(id));
+  ledStripGrid.appendChild(btn);
+}
+
 const presetListEl = document.getElementById('audio-preset-list');
 for (const id of AUDIO_PRESET_ORDER) {
   const p = AUDIO_PRESETS[id];
@@ -113,17 +143,27 @@ for (const id of AUDIO_PRESET_ORDER) {
 const mixerTracksEl = document.getElementById('mixer-tracks');
 const trackSliders = {};
 const trackValueLabels = {};
+const trackMeterBars = {};
 for (const track of MIXER_TRACKS) {
   const row = document.createElement('div');
   row.className = 'slider-row';
   const pct = Math.round(track.defaultVolume * 100);
   row.innerHTML = `
-    <span class="slider-name">${track.icon} ${track.label}</span>
+    <span class="slider-name-wrap">
+      <span class="slider-name">${track.icon} ${track.label}</span>
+      <span class="audio-meter" aria-hidden="true">
+        <span class="audio-meter-bar"></span>
+        <span class="audio-meter-bar"></span>
+        <span class="audio-meter-bar"></span>
+        <span class="audio-meter-bar"></span>
+      </span>
+    </span>
     <input type="range" min="0" max="100" value="${pct}" data-track="${track.id}" aria-label="${track.label}音量" />
     <span class="slider-val">${pct}%</span>
   `;
   const slider = row.querySelector('input');
   const valEl = row.querySelector('.slider-val');
+  trackMeterBars[track.id] = Array.from(row.querySelectorAll('.audio-meter-bar'));
   slider.addEventListener('input', () => {
     const v = Number(slider.value) / 100;
     soundscape.setTrackVolume(track.id, v);
@@ -150,6 +190,24 @@ sliderMaster.addEventListener('input', () => {
   updateAudioStatusLabel();
 });
 
+// Live bouncing audio meters (~16fps)
+let meterTime = 0;
+window.setInterval(() => {
+  meterTime += 0.065;
+  const levels = soundscape.getTrackLevels(meterTime);
+  for (const track of MIXER_TRACKS) {
+    const bars = trackMeterBars[track.id];
+    const lvl = levels[track.id] || 0;
+    if (!bars) continue;
+    bars.forEach((bar, i) => {
+      const wave = 0.55 + 0.45 * Math.sin(meterTime * (5 + i * 2.1) + i * 1.3);
+      const px = lvl > 0.01 ? Math.max(2, Math.round(lvl * wave * 13)) : 2;
+      bar.style.height = `${px}px`;
+      bar.style.opacity = lvl > 0.01 ? '0.95' : '0.28';
+    });
+  }
+}, 65);
+
 function updateAudioStatusLabel() {
   const el = document.getElementById('label-audio-status');
   if (!el) return;
@@ -171,31 +229,37 @@ function syncStatusStrip() {
   if (el) el.textContent = `${t.icon} ${t.label} · ${w.icon} ${w.label}`;
 }
 
-function applyTime(id) {
+function applyTime(id, silent = false) {
   const preset = getTimePreset(id);
   state.timeId = preset.id;
   scene.setTime(preset.id);
-  document.getElementById('label-time-en').textContent = preset.en;
+  const labelEn = document.getElementById('label-time-en');
+  if (labelEn) labelEn.textContent = preset.en;
   timeGrid.querySelectorAll('.seg-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.time === preset.id);
+    const isActive = b.dataset.time === preset.id;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', String(isActive));
   });
   syncStatusStrip();
-  showToast(`氛围切换：${preset.label} ${preset.en}`);
+  if (!silent) showToast(`氛围切换：${preset.label} ${preset.en}`);
 }
 
-function applyWeather(id) {
+function applyWeather(id, silent = false) {
   const preset = getWeatherPreset(id);
   state.weatherId = preset.id;
   scene.setWeather(preset.id);
-  document.getElementById('label-weather-en').textContent = preset.en;
+  const labelEn = document.getElementById('label-weather-en');
+  if (labelEn) labelEn.textContent = preset.en;
   weatherGrid.querySelectorAll('.seg-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.weather === preset.id);
+    const isActive = b.dataset.weather === preset.id;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', String(isActive));
   });
   syncStatusStrip();
-  showToast(`窗外天气：${preset.label}`);
+  if (!silent) showToast(`窗外天气：${preset.label}`);
 }
 
-function applyLamp(isOn, tempId = state.lampTempId) {
+function applyLamp(isOn, tempId = state.lampTempId, silent = false) {
   state.lampOn = Boolean(isOn);
   const temp = getLampTemp(tempId);
   state.lampTempId = temp.id;
@@ -209,12 +273,44 @@ function applyLamp(isOn, tempId = state.lampTempId) {
   lampTempGrid.querySelectorAll('.seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.lampTemp === state.lampTempId);
   });
-  showToast(state.lampOn ? `台灯已开启 · ${temp.label}` : '台灯已关闭');
+  if (!silent) showToast(state.lampOn ? `台灯已开启 · ${temp.label}` : '台灯已关闭');
+}
+
+function applyLedStrip(presetId, silent = false) {
+  const p = getLedStripPreset(presetId);
+  state.ledStripId = p.id;
+  scene.setLedStrip(p.id);
+  const labelEl = document.getElementById('label-led-name');
+  if (labelEl) labelEl.textContent = p.label;
+  ledStripGrid.querySelectorAll('.led-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ledStrip === p.id);
+  });
+  if (!silent) showToast(`桌后灯带：${p.label}`);
 }
 
 function toggleLamp() {
   applyLamp(!state.lampOn, state.lampTempId);
   soundscape.playLampSwitch(state.lampOn);
+}
+
+function syncClockModeUI() {
+  const btn = document.getElementById('btn-clock-mode');
+  const lbl = document.getElementById('label-clock-mode');
+  if (btn) btn.classList.toggle('active', state.clockMode === 'pomodoro');
+  if (lbl) lbl.textContent = state.clockMode === 'pomodoro' ? '番茄倒计时' : '实时时钟';
+}
+
+function setClockMode(mode, silent = false) {
+  state.clockMode = scene.setClockMode(mode);
+  syncClockModeUI();
+  if (!silent) {
+    showToast(state.clockMode === 'pomodoro' ? '辉光管时钟 · 切换为番茄倒计时' : '辉光管时钟 · 切换为实时时钟');
+  }
+}
+
+function toggleClockMode() {
+  soundscape.playClockTick();
+  setClockMode(state.clockMode === 'clock' ? 'pomodoro' : 'clock');
 }
 
 function cycleScopeWaveform() {
@@ -246,9 +342,10 @@ function toggleVinyl() {
 
 function applyAudioPreset(presetId) {
   const p = getAudioPreset(presetId);
-  applyTime(p.time);
-  applyWeather(p.weather);
-  applyLamp(p.lampOn, p.lampTemp);
+  applyTime(p.time, true);
+  applyWeather(p.weather, true);
+  applyLamp(p.lampOn, p.lampTemp, true);
+  if (p.ledStrip) applyLedStrip(p.ledStrip, true);
   soundscape.applyTracks(p.tracks, p.id);
 
   for (const [k, v] of Object.entries(p.tracks)) {
@@ -279,13 +376,36 @@ document.querySelectorAll('[data-camera]').forEach((btn) => {
 // Panel collapse & tabs
 function syncPanelCollapsed() {
   panelEl.classList.toggle('collapsed', state.panelCollapsed);
-  btnTogglePanel.setAttribute('aria-expanded', String(!state.panelCollapsed));
+  const expanded = String(!state.panelCollapsed);
+  if (btnTogglePanel) btnTogglePanel.setAttribute('aria-expanded', expanded);
+  if (btnMobilePanel) btnMobilePanel.setAttribute('aria-expanded', expanded);
+  if (labelMobilePanel) labelMobilePanel.textContent = state.panelCollapsed ? '控制台' : '收起';
 }
 
-btnTogglePanel.addEventListener('click', () => {
+function togglePanel() {
   state.panelCollapsed = !state.panelCollapsed;
   syncPanelCollapsed();
-});
+}
+
+btnTogglePanel.addEventListener('click', togglePanel);
+if (btnMobilePanel) btnMobilePanel.addEventListener('click', togglePanel);
+
+// Cinema / Focus Mode (H key or top button)
+function setCinemaMode(active) {
+  state.cinemaMode = Boolean(active);
+  appRoot.classList.toggle('cinema-mode', state.cinemaMode);
+  btnCinema.setAttribute('aria-pressed', String(state.cinemaMode));
+  if (!state.cinemaMode) {
+    showToast('已退出影院模式');
+  }
+}
+
+function toggleCinemaMode() {
+  setCinemaMode(!state.cinemaMode);
+}
+
+btnCinema.addEventListener('click', toggleCinemaMode);
+btnExitCinema.addEventListener('click', () => setCinemaMode(false));
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach((b) => {
@@ -304,6 +424,7 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 
 // Scene interactive buttons
 document.getElementById('btn-lamp-toggle').addEventListener('click', toggleLamp);
+document.getElementById('btn-clock-mode').addEventListener('click', toggleClockMode);
 document.getElementById('btn-scope-wave').addEventListener('click', cycleScopeWaveform);
 document.getElementById('btn-vinyl-toggle').addEventListener('click', toggleVinyl);
 document.getElementById('btn-key-test').addEventListener('click', () => {
@@ -333,13 +454,17 @@ document.getElementById('btn-postcard').addEventListener('click', () => {
   showToast('高清明信片已导出为 PNG');
 });
 
-// Physical keyboard interactive typing!
+// Physical keyboard: H toggles Cinema Mode; any other key maps spatially to 3D mechanical keyboard + ripple!
 window.addEventListener('keydown', (e) => {
   if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const codeHash = e.code.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  scene.triggerKeyPress(codeHash % Math.max(1, scene.keycaps.length));
-  soundscape.playKeyClick(0.88 + (codeHash % 15) * 0.018);
+  if (e.code === 'KeyH' && !e.repeat) {
+    toggleCinemaMode();
+    return;
+  }
+  scene.triggerKeyByCode(e.code);
+  const hash = e.code.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  soundscape.playKeyClick(0.88 + (hash % 15) * 0.018);
 });
 
 // Pomodoro Timer integration
@@ -371,6 +496,12 @@ function renderPomodoro(s) {
     b.classList.toggle('active', b.dataset.pomoMode === s.mode);
   });
   customRowEl.classList.toggle('hidden', s.mode !== 'custom');
+
+  // Sync 3D Nixie clock display; auto-switch to pomodoro mode when timer starts running
+  scene.updatePomodoroDisplay(s);
+  if (s.status === 'running' && state.clockMode !== 'pomodoro') {
+    setClockMode('pomodoro', true);
+  }
 }
 
 const pomodoro = new PomodoroTimer({
@@ -420,10 +551,12 @@ statusPomoEl.addEventListener('click', () => {
   switchTab('pomodoro');
 });
 
-// Initial sync
-applyTime('midnight');
-applyWeather('rain');
-applyLamp(true, 'warm');
+// Initial sync (single source of truth)
+applyTime('midnight', true);
+applyWeather('rain', true);
+applyLamp(true, 'warm', true);
+applyLedStrip('amber', true);
+setClockMode('clock', true);
 syncVinylUI();
 syncAudioPresetHighlight('midnight-code');
 syncPanelCollapsed();

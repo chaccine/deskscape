@@ -9,14 +9,14 @@ export const TIME_PRESETS = {
     skyBottom: '#ffd6a5',
     fogColor: '#1f2633',
     ambientColor: '#dbe9ff',
-    ambientIntensity: 0.72,
+    ambientIntensity: 0.78,
     sunColor: '#ffe0b3',
-    sunIntensity: 1.55,
+    sunIntensity: 1.65,
     sunPos: [7, 8, -9],
     fillColor: '#98c1f0',
-    fillIntensity: 0.45,
-    roomTint: '#2b2a2f',
-    cityLights: 0.12,
+    fillIntensity: 0.48,
+    roomTint: '#2e2d35',
+    cityLights: 0.14,
     starsOpacity: 0,
     celestial: 'sun',
     celestialColor: '#fff1cc',
@@ -34,13 +34,13 @@ export const TIME_PRESETS = {
     skyBottom: '#d8eeff',
     fogColor: '#1d2635',
     ambientColor: '#eef5ff',
-    ambientIntensity: 0.95,
+    ambientIntensity: 0.98,
     sunColor: '#fff8ea',
-    sunIntensity: 1.9,
+    sunIntensity: 1.95,
     sunPos: [5, 11, -6],
     fillColor: '#a6d2ff',
-    fillIntensity: 0.55,
-    roomTint: '#32343b',
+    fillIntensity: 0.58,
+    roomTint: '#353844',
     cityLights: 0.0,
     starsOpacity: 0,
     celestial: 'sun',
@@ -59,15 +59,15 @@ export const TIME_PRESETS = {
     skyBottom: '#f29559',
     fogColor: '#1d1726',
     ambientColor: '#e4a68e',
-    ambientIntensity: 0.52,
+    ambientIntensity: 0.6,
     sunColor: '#ff8a4c',
-    sunIntensity: 1.25,
+    sunIntensity: 1.35,
     sunPos: [-6, 4.5, -8],
-    fillColor: '#6f5ca8',
-    fillIntensity: 0.42,
-    roomTint: '#231e2b',
-    cityLights: 0.65,
-    starsOpacity: 0.35,
+    fillColor: '#7d68b8',
+    fillIntensity: 0.48,
+    roomTint: '#282233',
+    cityLights: 0.7,
+    starsOpacity: 0.4,
     celestial: 'sun',
     celestialColor: '#ff9659',
     celestialPos: [-1.4, 1.35, -5.8],
@@ -83,14 +83,14 @@ export const TIME_PRESETS = {
     skyMid: '#0f1b36',
     skyBottom: '#1c2b4a',
     fogColor: '#0c101b',
-    ambientColor: '#5c78a8',
-    ambientIntensity: 0.54,
+    ambientColor: '#6684ba',
+    ambientIntensity: 0.62,
     sunColor: '#8eb5f0',
-    sunIntensity: 0.72,
+    sunIntensity: 0.82,
     sunPos: [-5, 9, -8],
-    fillColor: '#374c78',
-    fillIntensity: 0.28,
-    roomTint: '#141722',
+    fillColor: '#3f5687',
+    fillIntensity: 0.36,
+    roomTint: '#1b1f2e',
     cityLights: 1.0,
     starsOpacity: 0.95,
     celestial: 'moon',
@@ -122,7 +122,7 @@ export const WEATHER_PRESETS = {
     particleCount: 380,
     fallSpeed: 9.5,
     windX: -1.4,
-    glassOpacity: 0.26
+    glassOpacity: 0.28
   },
   snow: {
     id: 'snow',
@@ -143,22 +143,22 @@ export const CAMERA_PRESETS = {
     id: 'overview',
     label: '全景工位',
     en: 'Overview',
-    position: [4.2, 3.25, 4.95],
-    target: [0.0, 0.82, -0.35]
+    position: [4.25, 3.05, 5.25],
+    target: [-0.32, 0.92, -0.35]
   },
   keyboard: {
     id: 'keyboard',
     label: '键盘特写',
     en: 'Keyboard',
-    position: [0.55, 2.08, 2.55],
-    target: [-0.08, 0.18, 0.58]
+    position: [0.55, 2.02, 2.48],
+    target: [-0.08, 0.18, 0.52]
   },
   scope: {
     id: 'scope',
     label: '示波器与窗',
     en: 'Scope & Window',
-    position: [1.65, 1.85, 2.35],
-    target: [1.28, 0.92, -0.95]
+    position: [1.58, 1.72, 2.38],
+    target: [1.18, 0.72, -0.78]
   }
 };
 
@@ -169,6 +169,53 @@ export const LAMP_TEMPS = [
   { id: 'neutral', label: '4000K 柔暖白', kelvin: 4000, color: '#ffe3be', emissive: '#ffd299' },
   { id: 'cool', label: '5600K 护眼白', kelvin: 5600, color: '#e8f3ff', emissive: '#d6e9ff' }
 ];
+
+export const LED_STRIP_PRESETS = {
+  amber: {
+    id: 'amber',
+    label: '暖琥珀',
+    color: '#ff9a42',
+    emissive: '#ff7b24',
+    wallIntensity: 2.2,
+    swatch: '#ff9a42'
+  },
+  cyber: {
+    id: 'cyber',
+    label: '赛博青',
+    color: '#34e8d8',
+    emissive: '#1cc8ff',
+    wallIntensity: 2.1,
+    swatch: '#34e8d8'
+  },
+  lavender: {
+    id: 'lavender',
+    label: '紫罗兰',
+    color: '#b57cff',
+    emissive: '#8f4dff',
+    wallIntensity: 2.15,
+    swatch: '#b57cff'
+  },
+  rose: {
+    id: 'rose',
+    label: '落日粉',
+    color: '#ff6b96',
+    emissive: '#ff4778',
+    wallIntensity: 2.1,
+    swatch: '#ff6b96'
+  },
+  off: {
+    id: 'off',
+    label: '关闭',
+    color: '#1b1f2a',
+    emissive: '#000000',
+    wallIntensity: 0,
+    swatch: '#333a4a'
+  }
+};
+
+export const LED_STRIP_ORDER = ['amber', 'cyber', 'lavender', 'rose', 'off'];
+
+export const CLOCK_MODES = ['clock', 'pomodoro'];
 
 export const SCOPE_WAVEFORMS = [
   { id: 'sine', label: '正弦波 Sine' },
@@ -193,6 +240,7 @@ export const AUDIO_PRESETS = {
     weather: 'rain',
     lampOn: true,
     lampTemp: 'warm',
+    ledStrip: 'amber',
     tracks: { rain: 0.52, lofi: 0.58, typing: 0.24, hearth: 0.3 }
   },
   'rainy-read': {
@@ -203,6 +251,7 @@ export const AUDIO_PRESETS = {
     weather: 'rain',
     lampOn: true,
     lampTemp: 'neutral',
+    ledStrip: 'rose',
     tracks: { rain: 0.68, lofi: 0.32, typing: 0.0, hearth: 0.56 }
   },
   'focus-sprint': {
@@ -213,11 +262,42 @@ export const AUDIO_PRESETS = {
     weather: 'snow',
     lampOn: true,
     lampTemp: 'cool',
+    ledStrip: 'cyber',
     tracks: { rain: 0.0, lofi: 0.4, typing: 0.15, hearth: 0.45 }
   }
 };
 
 export const AUDIO_PRESET_ORDER = ['midnight-code', 'rainy-read', 'focus-sprint'];
+
+// Physical keyboard layout mapping to our 4-row 3D mechanical keyboard
+const KEYBOARD_ROW_CODES = [
+  ['Escape', 'Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'Backspace'],
+  ['Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash'],
+  ['CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote', 'Enter'],
+  ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'ShiftRight', 'Space', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight']
+];
+
+export function mapKeyCodeToGrid(code) {
+  if (code === 'Space') return { row: 3, colRatio: 0.46 };
+  for (let r = 0; r < KEYBOARD_ROW_CODES.length; r++) {
+    const idx = KEYBOARD_ROW_CODES[r].indexOf(code);
+    if (idx !== -1) {
+      const len = KEYBOARD_ROW_CODES[r].length;
+      return { row: r, colRatio: len > 1 ? idx / (len - 1) : 0.5 };
+    }
+  }
+  const str = String(code || 'KeyA');
+  const hash = str.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return { row: hash % 4, colRatio: ((hash * 17) % 100) / 100 };
+}
+
+export function formatWallClock(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
 
 export function clampVolume(value) {
   const num = Number(value);
@@ -277,4 +357,8 @@ export function getAudioPreset(id) {
 
 export function getLampTemp(id) {
   return LAMP_TEMPS.find((t) => t.id === id) || LAMP_TEMPS[0];
+}
+
+export function getLedStripPreset(id) {
+  return LED_STRIP_PRESETS[id] || LED_STRIP_PRESETS.amber;
 }

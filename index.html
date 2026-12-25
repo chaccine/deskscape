@@ -10,6 +10,12 @@
     <div id="app" class="app-root">
       <div id="scene-container" class="scene-container" aria-label="3D 桌搭交互场景"></div>
 
+      <!-- Floating Exit Cinema Pill (visible only in cinema mode) -->
+      <button id="btn-exit-cinema" class="exit-cinema-pill" title="退出影院模式 (H)" aria-label="退出影院模式">
+        <span>退出影院</span>
+        <kbd>H</kbd>
+      </button>
+
       <!-- Top HUD Bar -->
       <header class="top-bar">
         <div class="brand-cluster">
@@ -21,7 +27,7 @@
             </div>
           </div>
           <div id="toast-pill" class="toast-pill" role="status" aria-live="polite">
-            点击台灯、键盘、示波器或黑胶互动
+            点击台灯、辉光管时钟、键盘、示波器或咖啡杯互动
           </div>
         </div>
 
@@ -31,16 +37,20 @@
             <button class="chip-btn" data-camera="keyboard" title="键盘特写">键盘</button>
             <button class="chip-btn" data-camera="scope" title="示波器与窗口">示波器</button>
           </div>
+          <button id="btn-cinema" class="icon-btn" title="专注影院模式 / 隐藏 UI (H)" aria-label="切换专注影院模式" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="btn-label">影院</span>
+          </button>
           <button id="btn-postcard" class="icon-btn" title="导出高清明信片 PNG" aria-label="导出高清明信片">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             <span class="btn-label">明信片</span>
           </button>
           <button id="btn-mute" class="icon-btn" title="一键静音" aria-label="一键静音" aria-pressed="false">
-            <svg class="icon-sound-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <svg class="icon-sound-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
           </button>
-          <button id="btn-toggle-panel" class="icon-btn accent-btn" title="收起/展开控制台" aria-label="收起或展开控制台" aria-expanded="true">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <button id="btn-toggle-panel" class="icon-btn accent-btn desktop-only-btn" title="收起/展开控制台" aria-label="收起或展开控制台" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
             <span class="btn-label">控制台</span>
           </button>
         </div>
@@ -82,12 +92,24 @@
 
           <div class="section-block">
             <div class="section-head">
+              <span class="section-title">桌后氛围灯带</span>
+              <span id="label-led-name" class="section-meta">暖琥珀</span>
+            </div>
+            <div id="led-strip-grid" class="led-grid"></div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-head">
               <span class="section-title">桌搭互动</span>
               <span class="section-meta">点击 3D 物件也可触发</span>
             </div>
             <div class="interactive-row">
+              <button id="btn-clock-mode" class="action-pill active">
+                <span>辉光管时钟</span>
+                <strong id="label-clock-mode">实时时钟</strong>
+              </button>
               <button id="btn-scope-wave" class="action-pill">
-                <span>示波器</span>
+                <span>CRT 示波器</span>
                 <strong id="label-scope-wave">正弦波 Sine</strong>
               </button>
               <button id="btn-vinyl-toggle" class="action-pill active">
@@ -138,7 +160,7 @@
                 <circle id="pomo-ring-fg" class="ring-fg" cx="60" cy="60" r="52" />
               </svg>
               <div class="pomo-center">
-                <span id="pomo-phase-badge" class="phase-badge">专注中</span>
+                <span id="pomo-phase-badge" class="phase-badge">专注准备</span>
                 <div id="pomo-clock" class="pomo-clock">25:00</div>
               </div>
             </div>
@@ -185,13 +207,17 @@
         </section>
       </aside>
 
-      <!-- Bottom Compact Status Strip -->
+      <!-- Bottom Compact Status Strip / Mobile Quick Bar -->
       <footer class="bottom-strip">
         <div class="status-pills">
           <span id="status-atmosphere" class="status-chip">🌙 深夜 · 🌧️ 细雨</span>
           <span id="status-pomo" class="status-chip clickable" title="打开番茄专注">🍅 25:00</span>
         </div>
-        <div id="hover-hint" class="hover-hint">拖拽旋转视角 · 滚轮缩放 · 敲击键盘有轴体音效</div>
+        <div id="hover-hint" class="hover-hint">拖拽旋转视角 · 滚轮缩放 · 按 H 切换影院模式 · 真键盘打字触发机械轴</div>
+        <button id="btn-mobile-panel" class="mobile-panel-btn" aria-label="展开或收起控制台" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span id="label-mobile-panel">控制台</span>
+        </button>
       </footer>
     </div>
 
