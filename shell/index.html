@@ -27,9 +27,8 @@
     iframe.desk-frame {
       position: absolute; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
       border: 0; display: block; background: #100d0c;
-      opacity: 0; transition: opacity 260ms ease;
+      opacity: 1;
     }
-    iframe.desk-frame.is-visible { opacity: 1; }
     #veil {
       position: fixed; inset: 0; z-index: 5; pointer-events: none;
       background: radial-gradient(120% 90% at 50% 40%, #1a1513 0%, #0c0a09 100%);
@@ -203,8 +202,7 @@
 </head>
 <body>
   <div id="stage">
-    <iframe id="frame-a" class="desk-frame" title="DeskScape 书桌" allow="autoplay; fullscreen" allowfullscreen></iframe>
-    <iframe id="frame-b" class="desk-frame" title="DeskScape 书桌" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <iframe id="desk-frame" class="desk-frame is-visible" title="DeskScape 书桌" allow="autoplay; fullscreen" allowfullscreen></iframe>
   </div>
   <div id="veil" aria-hidden="true"></div>
 
@@ -243,8 +241,7 @@
       { id: 'rain-window', name: '雨窗诗篇', subtitle: 'GLSL 雨滴折射 · 擦雾解压台', tag: '极简擦窗', color: '#6ec5e9', path: './desks/rain-window/index.html' }
     ];
 
-    var frames = [document.getElementById('frame-a'), document.getElementById('frame-b')];
-    var activeIdx = 0;
+    var frame = document.getElementById('desk-frame');
     var veil = document.getElementById('veil');
     var switcher = document.getElementById('switcher');
     var capsule = document.getElementById('capsule');
@@ -407,31 +404,32 @@
 
     function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+    function unloadFrame() {
+      frame.dataset.bound = '';
+      frame.src = 'about:blank';
+      return wait(40);
+    }
+
     function switchTo(id, userAction) {
       var desk = byId(id);
       if (!desk) return Promise.resolve();
       if (switching) { pending = id; return Promise.resolve(); }
-      if (current && current.id === desk.id && frames[activeIdx].getAttribute('src')) {
+      if (current && current.id === desk.id && frame.getAttribute('src') && frame.getAttribute('src') !== 'about:blank') {
         if (userAction) { store(desk.id); syncUrl(desk.id); }
         return Promise.resolve();
       }
       switching = true;
       var first = !current;
-      var from = frames[activeIdx];
-      var to = first ? from : frames[1 - activeIdx];
 
       veil.classList.remove('is-clear');
       var fade = first ? 0 : FADE_MS;
       return wait(fade)
-        .then(function () { return loadInto(to, desk); })
+        .then(function () { return first ? Promise.resolve() : unloadFrame(); })
+        .then(function () { return loadInto(frame, desk); })
         .then(function () {
-          // small settle so the new desk paints its first frame behind the veil
           return wait(60);
         })
         .then(function () {
-          to.classList.add('is-visible');
-          if (!first) from.classList.remove('is-visible');
-          if (!first) activeIdx = 1 - activeIdx;
           current = desk;
           updateActiveUi();
           store(desk.id);
@@ -440,7 +438,6 @@
           return wait(FADE_MS);
         })
         .then(function () {
-          if (!first) { from.removeAttribute('src'); from.dataset.bound = ''; }
           switching = false;
           document.documentElement.dataset.activeDesk = desk.id;
           if (pending) { var next = pending; pending = null; return switchTo(next, true); }
@@ -508,7 +505,7 @@
       if (d) switchTo(d.id, false);
     });
 
-    frames.forEach(function (f) { f.addEventListener('load', function () { if (f.getAttribute('src')) bindFrameEvents(f); }); });
+    frame.addEventListener('load', function () { var s = frame.getAttribute('src'); if (s && s !== 'about:blank') bindFrameEvents(frame); });
 
     loadManifest().then(function (m) {
       desks = m;
