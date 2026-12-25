@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DeskScape · 京町雨夜书桌</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <canvas id="scene-canvas" aria-label="京町雨夜 2.5D 手绘光影书桌"></canvas>
+
+    <!-- Subtle top-left poetic mood pill -->
+    <header class="mood-badge" id="mood-badge">
+      <span class="mood-dot" id="mood-dot"></span>
+      <span class="mood-title" id="mood-title">京町雨夜</span>
+      <span class="mood-sep">·</span>
+      <span class="mood-sub" id="mood-sub">细雨打窗 · 暖灯听雨</span>
+    </header>
+
+    <!-- Subtle interactive hint (fades out after first click) -->
+    <div class="hint-pill" id="hint-pill">点击桌上的橘猫、咖啡、黑胶、台灯或敲击键盘</div>
+
+    <!-- Hover tooltip for desk objects -->
+    <div class="hover-tip" id="hover-tip" aria-hidden="true"></div>
+
+    <!-- Soft toast feedback -->
+    <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
+
+    <!-- Floating Soundscape Mixer Drawer -->
+    <aside class="mixer-drawer" id="mixer-drawer" aria-hidden="true">
+      <div class="mixer-head">
+        <div class="mixer-title-wrap">
+          <span class="mixer-title">柔缓声景调音台</span>
+          <span class="mixer-note">双级低通柔化 · 不刺耳</span>
+        </div>
+        <div class="mixer-head-actions">
+          <button type="button" class="preset-btn active" data-preset="gentle">柔和</button>
+          <button type="button" class="preset-btn" data-preset="immersion">沉浸</button>
+          <button type="button" class="preset-btn" data-preset="sleep">睡眠</button>
+          <button type="button" class="icon-btn-sm" id="btn-mute-drawer" title="一键静音" aria-label="一键静音">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path class="vol-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              <line class="vol-slash" x1="22" y1="9" x2="16" y2="15" style="display:none"></line>
+              <line class="vol-slash" x1="16" y1="9" x2="22" y2="15" style="display:none"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mixer-tracks">
+        <label class="track-row">
+          <span class="track-name">窗外细雨</span>
+          <input type="range" min="0" max="100" value="22" data-track="rain" />
+          <span class="track-val" data-val="rain">22%</span>
+        </label>
+        <label class="track-row">
+          <span class="track-name">壁炉轻燃</span>
+          <input type="range" min="0" max="100" value="14" data-track="fireplace" />
+          <span class="track-val" data-val="fireplace">14%</span>
+        </label>
+        <label class="track-row">
+          <span class="track-name">黑胶底噪</span>
+          <input type="range" min="0" max="100" value="12" data-track="vinyl" />
+          <span class="track-val" data-val="vinyl">12%</span>
+        </label>
+        <label class="track-row">
+          <span class="track-name">远方轻雷</span>
+          <input type="range" min="0" max="100" value="0" data-track="thunder" />
+          <span class="track-val" data-val="thunder">0%</span>
+        </label>
+        <label class="track-row">
+          <span class="track-name">风铃微风</span>
+          <input type="range" min="0" max="100" value="10" data-track="chime" />
+          <span class="track-val" data-val="chime">10%</span>
+        </label>
+        <label class="track-row">
+          <span class="track-name">Lo-Fi 暖弦</span>
+          <input type="range" min="0" max="100" value="28" data-track="lofi" />
+          <span class="track-val" data-val="lofi">28%</span>
+        </label>
+      </div>
+    </aside>
+
+    <!-- Minimalist Floating Capsule Dock -->
+    <nav class="capsule-dock" id="capsule-dock" aria-label="场景控制栏">
+      <div class="dock-group theme-group" role="group" aria-label="情绪时段">
+        <button type="button" class="theme-btn active" data-theme="kyoto-rain" title="京町雨夜">
+          <span class="swatch" style="background:#5b8ec4"></span>
+          <span>雨夜</span>
+        </button>
+        <button type="button" class="theme-btn" data-theme="golden-sunset" title="黄金落日">
+          <span class="swatch" style="background:#f0a35a"></span>
+          <span>落日</span>
+        </button>
+        <button type="button" class="theme-btn" data-theme="sakura-dusk" title="樱粉黄昏">
+          <span class="swatch" style="background:#e8a0b5"></span>
+          <span>樱昏</span>
+        </button>
+        <button type="button" class="theme-btn" data-theme="morning-mist" title="晨雾微光">
+          <span class="swatch" style="background:#9dc0be"></span>
+          <span>晨雾</span>
+        </button>
+      </div>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <div class="dock-group action-group">
+        <button type="button" class="dock-btn" id="btn-mixer" title="柔缓声景混音" aria-label="声景混音">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="2" y1="14" x2="6" y2="14"></line>
+            <line x1="10" y1="8" x2="14" y2="8"></line>
+            <line x1="18" y1="16" x2="22" y2="16"></line>
+          </svg>
+          <span class="dock-label">声景</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="btn-pomodoro" title="25 分钟柔和番茄钟" aria-label="番茄钟">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"></circle>
+            <polyline points="12 9 12 13 15 15"></polyline>
+            <path d="M9 2h6"></path>
+          </svg>
+          <span class="dock-label" id="pomo-label">专注</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="btn-cinema" title="影院纯享模式 (H)" aria-label="纯享模式">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span class="dock-label">纯享</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="btn-postcard" title="导出高清明信片 PNG" aria-label="明信片导出">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <circle cx="8.5" cy="10.5" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 19"></path>
+          </svg>
+          <span class="dock-label">明信片</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Subtle exit button only visible in cinema mode -->
+    <button type="button" class="cinema-exit" id="btn-cinema-exit" aria-label="退出纯享模式">
+      退出纯享 · H
+    </button>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

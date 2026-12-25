@@ -1,0 +1,27 @@
+[
+  {
+    "id": "nordic",
+    "name": "北欧森系",
+    "subtitle": "高精圆角 PBR 3D 窗景桌",
+    "tag": "3D 治愈",
+    "color": "#d99b52",
+    "path": "./desks/nordic/index.html",
+    "default": true
+  },
+  {
+    "id": "kyoto",
+    "name": "京町雨夜",
+    "subtitle": "2.5D 手绘插画书桌 · 打盹橘猫",
+    "tag": "手绘插画",
+    "color": "#e07a5f",
+    "path": "./desks/kyoto/index.html"
+  },
+  {
+    "id": "rain-window",
+    "name": "雨窗诗篇",
+    "subtitle": "GLSL 雨滴折射 · 擦雾解压台",
+    "tag": "极简擦窗",
+    "color": "#6ec5e9",
+    "path": "./desks/rain-window/index.html"
+  }
+]
